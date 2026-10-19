@@ -42,16 +42,18 @@ Pronto! Os arquivos serão copiados automaticamente para a pasta global de confi
 | **`review-php-solus`** | Auditoria de segurança em SolusWeb: SQL injection com `addParam`, IDOR, CSRF, sessão e separação de camadas. |
 | **`review-react-solus`** | Auditoria frontend: regras de negócio na camada correta, prevenção de re-renders desnecessários e PII em logs. |
 
-### 🌿 3. Padrão Corporativo Git
+### 🌿 3. Padrão Corporativo Git & Pull Requests
 | Skill | Descrição |
 |---|---|
 | **`git-solus`** | Garante 100% de conformidade com o Git corporativo da Solus:<br>• **Branches:** Apenas `hotfix/(chamado)descricao` ou `feature/(chamado)descricao`.<br>• **Commits:** Conventional Commits **SEM escopo** (ex: `fix: ...`, `feat: ...`), minúsculas, até 72 chars e sem ponto final.<br>• **Pull Requests:** Abertura obrigatória em modo `--draft` com o template oficial. |
+| **`abrir-pr`** | Prepara, valida e abre Pull Requests no GitHub via GitHub CLI (`gh pr create --draft`), executando checagem prévia de build (`yarn build`), garantindo título idêntico ao nome da branch e anexando links de Análise e Evidências. |
 
-### 📋 4. Sincronização & Integrações
+### 📋 4. Sincronização, Testes & Criação de Skills
 | Skill | Descrição |
 |---|---|
 | **`notion-solus`** | Publica análises de chamados e evidências de testes diretamente em uma base de dados no Notion com blocos nativos (tabelas, códigos coloridos, callouts e tags). |
 | **`teste-integracao`** | Auxilia na criação, revisão e execução de testes de integração Java Maven do módulo Comercial. |
+| **`skill-creator`** | Conduz entrevista de alinhamento, projeta estrutura modular, redige `SKILL.md` com diretivas de alta aderência para LLMs e aplica checklists de validação para criação de novas skills. |
 
 ---
 
