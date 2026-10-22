@@ -54,6 +54,7 @@ Pronto! Os arquivos serão copiados automaticamente para a pasta global de confi
 | **`notion-solus`** | Publica análises de chamados e evidências de testes diretamente em uma base de dados no Notion com blocos nativos (tabelas, códigos coloridos, callouts e tags). |
 | **`teste-integracao`** | Auxilia na criação, revisão e execução de testes de integração Java Maven do módulo Comercial. |
 | **`skill-creator`** | Conduz entrevista de alinhamento, projeta estrutura modular, redige `SKILL.md` com diretivas de alta aderência para LLMs e aplica checklists de validação para criação de novas skills. |
+| **`build-delphi-solus`** | Executa `yarn build` de APIs Delphi com tratamento preventivo de falhas de encoding no `wide_linux.py`, preservando 100% das alterações locais para teste de versão beta. |
 
 ---
 
