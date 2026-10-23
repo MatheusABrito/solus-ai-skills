@@ -28,6 +28,7 @@ Pronto! Os arquivos serão copiados automaticamente para a pasta global de confi
 ### 🔍 1. Diagnóstico e Análise de Demandas
 | Skill | Descrição |
 |---|---|
+| **`analise-correcoes`** | Investiga chamados de correção e bugs (Delphi, Oracle, PHP, React), gera plano de implementação em 3 camadas e sincroniza o card Kanban no Obsidian. |
 | **`analise-demanda-solus`** | Analisa chamados brutos ou laudos funcionais, investiga a causa raiz comprovada no código em 6 superfícies e gera artefato de análise com roteiro técnico completo para o desenvolvedor. |
 | **`analise-delphi-solus`** | Analisa units, classes, métodos e formulários Delphi/VCL, mapeando dependências, acoplamento e regras de negócio. |
 | **`analise-db-solus`** | Analisa packages, procedures, triggers, views e tabelas Oracle, orientando a criação de scripts de migração estrutural (`campos/`). |

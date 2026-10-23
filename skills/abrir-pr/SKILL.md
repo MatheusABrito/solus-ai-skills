@@ -1,24 +1,33 @@
 ---
 name: abrir-pr
-description: Use esta skill quando o usuário solicitar a criação ou abertura de um Pull Request (PR) no GitHub. O agente coleta as branches de origem e destino, analisa os documentos de contexto fornecidos (Análise e Evidência de Testes), valida a compilação via `yarn build` no projeto alterado (exceto banco), sintetiza motivação, mudanças e resultados no template padrão, anexa os links obrigatórios, define o título do PR identicamente ao nome da branch e abre o PR sempre como Draft via GitHub CLI (`gh pr create --draft`).
+description: Use esta skill quando o usuário solicitar a criação ou abertura de um Pull Request (PR) no GitHub. Ao receber o nome da branch ou número de chamado, utiliza os scripts em C:\Users\felipe\Downloads\listar_branches.py e C:\Users\felipe\Downloads\mapear_dependencias.py para identificar em quais repositórios locais a branch existe e onde o PR deve ser aberto, mapeando vínculos de dependência. Trata a cadeia de dependências entre bibliotecas (ex: api_*) e módulos consumidores (ex: hss), validando links locais (yarn link), apontamentos no package.json e ordem de abertura. Valida a compilação via yarn build no projeto alterado (exceto banco), sintetiza motivação, mudanças e resultados no template padrão com links de Análise e Evidência de Testes, define o título do PR identicamente ao nome da branch e abre o PR sempre como Draft via GitHub CLI (gh pr create --draft).
 ---
 
 # Abertura de Pull Requests (PRs)
 
-Skill especializada em preparar, formatar e abrir Pull Requests (PRs) no GitHub com alto padrão de clareza e rastreabilidade, utilizando os documentos de **Análise** e **Evidência de Testes** fornecidos pelo usuário para preencher com precisão técnica a motivação, alterações realizadas e resultados esperados, utilizando o **nome exato da branch de origem como título**, formatação direta em parágrafos com emojis nos cabeçalhos, e abrindo o PR **sempre como Draft**.
+Skill especializada em preparar, formatar e abrir Pull Requests (PRs) no GitHub com alto padrão de clareza e rastreabilidade. Ao receber o nome da branch ou número do chamado, realiza a busca automatizada entre os repositórios locais para descobrir onde as alterações residem e onde o PR deve ser criado, mapeando a cadeia de dependências entre projetos e gerenciando adequadamente o ciclo de consumo de pacotes (`yarn link` x `package.json`). Utiliza os documentos de **Análise** e **Evidência de Testes** fornecidos pelo usuário para preencher com precisão técnica a motivação, alterações realizadas e resultados esperados, utilizando o **nome exato da branch de origem como título**, formatação direta em parágrafos com emojis nos cabeçalhos, e abrindo o PR **sempre como Draft**.
 
 ---
 
 ## Regras Críticas e Restrições (Hard Constraints)
 
 > [!IMPORTANT]
+> - **BUSCA E MAPEAMENTO AUTOMÁTICO DE REPOSITÓRIOS:** Ao receber o nome de uma branch ou número de chamado, SEMPRE execute previamente o script `C:\Users\felipe\Downloads\listar_branches.py` (ou o fallback bundled `C:\Users\felipe\.gemini\config\skills\abrir-pr\scripts\listar_branches.py`) informando o trecho com `--titulo "<trecho_ou_numero>"`. Isso identifica com precisão em quais repositórios locais/remotos a branch existe e se já possui PR associado. Se múltiplos repositórios forem identificados, utilize `C:\Users\felipe\Downloads\mapear_dependencias.py` para inspecionar dependências e definir a ordem dos PRs.
+> - **CADEIA DE DEPENDÊNCIAS DE PACOTES (LIB ➔ CONSUMIDOR / `yarn link`):**
+>   - Durante o desenvolvimento local, é comum utilizar `yarn link` para conectar bibliotecas (ex: `api_notafiscal`, `lib_*`, `comum`, `nfse`) aos módulos consumidores (ex: `hss`). Porém, **o CI do GitHub Actions não possui acesso a symlinks locais**.
+>   - Se o chamado exigir PR no módulo consumidor (ex: `hss`):
+>     1. O `package.json` do consumidor DEVE apontar formalmente para a branch remota da biblioteca (ex: `"api_notafiscal": "https://github.com/solussaude/api_notafiscal#hotfix/(564.xxx)..."`).
+>     2. Execute `yarn install` no consumidor para atualizar o lockfile.
+>     3. Execute `yarn build` no consumidor garantindo que a compilação passe com a dependência remota e sem depender de `yarn link`.
+>     4. Abra SEMPRE primeiro o PR da biblioteca (gerando sua URL) e em seguida o PR do consumidor, incluindo o PR da biblioteca na seção `## 🔄 PRs Relacionados`.
+>   - Se a alteração for **apenas na biblioteca** e o consumidor foi usado apenas para testar via `yarn link`: abra o PR da biblioteca e alerte o usuário sobre a necessidade posterior de gerar release/versão para consumo no módulo.
 > - **VALIDAÇÃO DE BUILD PRÉVIA (`yarn build`):** Sempre antes de efetuar a abertura do Pull Request, execute `yarn build` no diretório raiz do projeto que foi alterado para garantir que a compilação esteja 100% íntegra. **EXCEÇÃO:** Não execute o build quando as alterações forem exclusivamente no repositório de banco de dados (`banco`).
 > - **TÍTULO DO PR DEVE SER O NOME DA BRANCH:** O título do Pull Request DEVE ser **SEMPRE o nome exato da branch de origem (head)** (ex: `hotfix/(565.526)TRATAMENTO-DE-RAZAO-SOCIAL-AO-ENVIAR-CARACTERE-ESPECIAL` ou `feature/(123.456)descricao-da-feature`). NUNCA altere, resuma ou formate o título com prefixos diferentes do nome da branch.
 > - **SEMPRE ABRIR COMO DRAFT:** Todo Pull Request DEVE ser aberto obrigatoriamente no modo **Draft** (utilizando a flag `--draft` do `gh pr create`).
 > - **ESTRUTURA DE TEXTO DIRETO:** As seções de `Motivação e Contexto`, `Mudanças Realizadas` e `Resultado` devem ser escritas diretamente em texto/parágrafos claros (sem formatação de blockquotes `>` ou itálico desnecessário).
 > - **OBRIGATORIEDADE DOS LINKS DE CONTEXTO:** Os links para os documentos de **Análise** e **Evidência de Testes** fornecidos pelo usuário DEVEM ser anexados nos campos correspondentes da seção `## 🔗 Links Importantes` com os marcadores de ícone (`- 📄 **[Análise](URL)**` e `- 🧪 **[Evidência de testes](URL)**`). Se o usuário não fornecer algum dos links, solicite-os antes de criar o PR.
 > - **SEÇÃO DE PRS RELACIONADOS CONDICIONAL:**
->   - Se houver PRs relacionados informados, liste-os na seção `## 🔄 PRs Relacionados`.
+>   - Se houver PRs relacionados identificados (ex: alterações conjuntas em biblioteca e consumidor, `banco` e `hss`, ou links informados), liste-os na seção `## 🔄 PRs Relacionados`.
 >   - Se **NÃO** houver PRs relacionados, a seção inteira `## 🔄 PRs Relacionados` e o seu divisor `---` DEVEM ser **completamente removidos** do corpo do PR.
 > - **CONFERÊNCIA DE BRANCHES E COMMITS:** Nunca abra um PR sem antes validar qual é a branch de origem (head) e a branch de destino (base), e certificar-se de que todos os commits locais foram devidamente enviados ao repositório remoto (`git push`).
 
@@ -26,7 +35,7 @@ Skill especializada em preparar, formatar e abrir Pull Requests (PRs) no GitHub 
 
 ## Padrão de Emojis para Commits
 
-Ao montar o commit, utilize os emojis padronizados do Gitmoji / Conventional Commits:
+Ao montar o commit ou analisar o histórico da branch:
 
 | Emoji | Prefixo | Significado / Uso |
 |:---:|:---|:---|
@@ -65,46 +74,99 @@ O título do Pull Request é **obrigatoriamente o nome exato da branch de origem
 
 ---
 
-### 🔗 Links Importantes
+## 🔗 Links Importantes
 - 📄 **[Análise](<URL_DO_DOCUMENTO_DE_ANALISE>)**
 - 🧪 **[Evidência de testes](<URL_DO_DOCUMENTO_DE_EVIDENCIAS>)**
 
 ---
 
-### 🔄 PRs Relacionados
+## 🔄 PRs Relacionados
 * <URL_OU_NUMERO_DO_PR_RELACIONADO>
 ```
 
 > [!NOTE]
-> Lembre-se: caso não existam PRs relacionados, omita a seção `## 🔄 PRs Relacionados` e a linha divisória `---` anterior a ela.
+> Caso não existam PRs relacionados, omita a seção `## 🔄 PRs Relacionados` e a linha divisória `---` anterior a ela.
 
 ---
 
 ## Procedimento Passo a Passo
 
-### Passo 1: Coleta de Dados e Identificação de Branches
-1. Identifique as branches envolvidas:
-   - **Branch de Origem (Head):** Branch com as alterações desenvolvidas (ex: `hotfix/(565.526)TRATAMENTO-DE-RAZAO-SOCIAL-AO-ENVIAR-CARACTERE-ESPECIAL`). Se não informada, verifique a branch atual (`git branch --show-current`). **O nome desta branch será o título do PR.**
-   - **Branch de Destino (Base):** Branch alvo do merge (ex: `develop`, `homolog`, `master`, ou branch pai informada).
-2. Identifique os links/documentos enviados pelo usuário:
-   - Link do Documento de **Análise** (ex: Google Docs).
-   - Link do Documento de **Evidência de Testes** (ex: Google Docs).
-   - Links ou números de **PRs Relacionados** (se houver).
+### Passo 1: Busca e Identificação de Repositórios e Branches
 
-### Passo 2: Leitura e Extração de Contexto
-1. Acesse e leia o conteúdo dos links fornecidos (usando ferramentas como `read_url_content` se forem URLs acessíveis, exportando `/export?format=txt` se for Google Docs, ou utilizando o texto/arquivos informados pelo usuário).
-2. Se necessário, inspecione o diff completo dos arquivos alterados:
+Ao receber o nome da branch ou o número do chamado:
+
+1. **Extração do Termo de Busca:**
+   - Obtenha o número do chamado (ex: `564.823` a partir de `hotfix/(564.823)AJUSTE-EM-DATA-LIMITE...`) ou o próprio nome da branch.
+
+2. **Execução de `listar_branches.py`:**
+   Execute o script em Python para inspecionar em paralelo os repositórios locais e seus remotos:
+   ```powershell
+   python "C:\Users\felipe\Downloads\listar_branches.py" --titulo "<trecho_ou_numero>"
+   ```
+   *(Caso o arquivo não esteja no Downloads, utilize o fallback `C:\Users\felipe\.gemini\config\skills\abrir-pr\scripts\listar_branches.py`)*.
+
+3. **Interpretação do Retorno:**
+   - O script lista cada repositório onde a branch foi localizada, o commit atual e o status do PR (`sem PR`, `OPEN`, `DRAFT`, `MERGED`, etc.).
+   - Identifique quais repositórios necessitam de abertura de PR (`sem PR`).
+   - Verifique os vínculos diretos via `package.json` entre os repositórios encontrados.
+
+4. **Mapeamento de Dependências com `mapear_dependencias.py`:**
+   - Se houver múltiplos repositórios ou suspeita de dependência entre pacotes (ex: alteração em `api_notafiscal` que é consumida por `hss`), execute:
+     ```powershell
+     python "C:\Users\felipe\Downloads\mapear_dependencias.py"
+     ```
+     *(Fallback: `C:\Users\felipe\.gemini\config\skills\abrir-pr\scripts\mapear_dependencias.py`)*.
+   - Isso mapeia quem depende de quem, determinando a **ordem correta de abertura dos PRs**.
+
+---
+
+### Passo 2: Tratamento de Cadeia de Dependências (`yarn link` x `package.json`)
+
+Caso uma biblioteca interna tenha sido alterada (ex: `api_notafiscal`) e esteja sendo consumida por um módulo (ex: `hss`):
+
+1. **Verificação de `yarn link` Ativo:**
+   - Se o módulo consumidor estava com `yarn link` ativo para testes locais, lembre-se: **o CI do GitHub Actions não compila via `yarn link`**.
+2. **Atualização da Dependência no Consumidor:**
+   - Se o módulo consumidor (`hss`) também possui branch para o chamado:
+     - No `package.json` do consumidor, aponte a dependência para a branch remota:
+       ```json
+       "api_notafiscal": "https://github.com/solussaude/api_notafiscal#<nome-da-branch>"
+       ```
+     - Execute `yarn install` no consumidor para atualizar o lockfile.
+3. **Ordem de Abertura:**
+   - **1º:** Abra o PR da Biblioteca (ex: `api_notafiscal`).
+   - **2º:** Obtenha a URL do PR gerado para a Biblioteca.
+   - **3º:** No PR do Consumidor (`hss`), insira a URL do PR da biblioteca na seção `## 🔄 PRs Relacionados`.
+
+---
+
+### Passo 3: Coleta de Dados e Identificação de Branches
+1. Em cada repositório alvo:
+   - **Branch de Origem (Head):** Nome exato da branch de origem (ex: `hotfix/(564.823)AJUSTE-EM-DATA-LIMITE-DE-COBRANCA-AO-MIGRAR-BENEFICIARIO`). **O nome desta branch será o título do PR.**
+   - **Branch de Destino (Base):** Branch alvo do merge (`develop`, a menos que o projeto utilize outra base explícita).
+2. Identifique os links/documentos enviados pelo usuário:
+   - Link do Documento de **Análise** (Google Docs).
+   - Link do Documento de **Evidência de Testes** (Google Docs).
+   - Links ou números de **PRs Relacionados** (incluindo os gerados na etapa anterior).
+
+---
+
+### Passo 4: Leitura e Extração de Contexto
+1. Acesse e leia o conteúdo dos links fornecidos (usando ferramentas como `read_url_content` com `/export?format=txt` se for Google Docs).
+2. Inspecione o diff completo dos arquivos alterados no repositório:
    ```bash
    git diff <base>..<head>
    ```
 3. Sintetize as informações para o template em texto direto:
    - **🎯 Motivação e Contexto:** Explicação concisa da falha ou necessidade reportada.
-   - **🛠️ Mudanças Realizadas:** Explicação técnica das classes/units e regras modificadas.
+   - **🛠️ Mudanças Realizadas:** Explicação técnica das rotinas, procedures, classes/units e regras modificadas.
    - **✨ Resultado:** Confirmação do comportamento pós-correção/implementação validado nos testes.
 
-### Passo 3: Validação de Build do Projeto (`yarn build`)
-1. Identifique o repositório/projeto onde as alterações foram realizadas:
-   - **Exceção de Banco de Dados:** Se as alterações forem **exclusivamente no repositório de banco de dados (`banco`)**, não execute o build (avance diretamente para o passo seguinte).
+---
+
+### Passo 5: Validação de Build do Projeto (`yarn build`)
+1. Identifique o tipo de repositório alterado:
+   - **Repositório de Banco de Dados (`banco`):** NÃO execute o build (avance diretamente para o passo seguinte).
    - **Demais Projetos (Delphi / Front-end / etc.):** Execute obrigatoriamente o build no diretório raiz do projeto afetado antes de prosseguir com a abertura do PR:
      ```powershell
      yarn build
@@ -113,9 +175,11 @@ O título do Pull Request é **obrigatoriamente o nome exato da branch de origem
    - Se o build falhar (erros de compilação ou sintaxe), **NÃO abra o Pull Request**. Interrompa o fluxo e relate os erros ao usuário para que sejam corrigidos antes da submissão.
    - Se o build for concluído com sucesso (código 0), avance para a validação do Git.
 
-### Passo 4: Validação do Ambiente Git
+---
+
+### Passo 6: Validação do Ambiente Git
 Antes de disparar a criação do PR:
-1. Verifique se a branch local está sincronizada com a remota:
+1. Navegue para o diretório do repositório correspondente e verifique se a branch local está sincronizada com a remota:
    ```bash
    git status
    ```
@@ -125,7 +189,9 @@ Antes de disparar a criação do PR:
    gh auth status
    ```
 
-### Passo 5: Criação do Pull Request como Draft
+---
+
+### Passo 7: Criação do Pull Request como Draft
 1. Salve o corpo do PR em um arquivo temporário no diretório de scratch (`<artifactDir>/scratch/pr_body.md`).
 2. Execute o comando `gh pr create` passando como título **o nome exato da branch de origem**, corpo via `--body-file`, base, head e `--draft`:
    ```powershell
@@ -133,84 +199,69 @@ Antes de disparar a criação do PR:
    ```
 3. Capture a URL do PR gerado.
 
-### Passo 6: Confirmação e Resposta ao Usuário
+---
+
+### Passo 8: Confirmação e Resposta ao Usuário
 1. Apresente ao usuário:
    - O link do Pull Request criado no GitHub.
    - A prévia do corpo formatado com o template.
    - A confirmação de que o PR foi aberto no estado **Draft**.
+   - Se houver múltiplos repositórios envolvidos (ex: cadeia lib ➔ consumidor ou banco + app), resuma o status de cada um e os PRs vinculados.
 
 ---
 
 ## Exemplos Práticos (Few-Shot)
 
-### Exemplo 1: PR de Correção sem PRs Relacionados
+### Exemplo 1: PR Único após Busca com `listar_branches.py`
 
 **Entrada do Usuário:**
-> Abra um PR da branch `hotfix/(565.526)TRATAMENTO-DE-RAZAO-SOCIAL-AO-ENVIAR-CARACTERE-ESPECIAL` para a `develop`.
-> Análise: `https://docs.google.com/document/d/1cJuVV9j5mQRjb_8zBb4VV-7qRlBEJ-_qTtobzOughPI/edit`
-> Evidências: `https://docs.google.com/document/d/1YzZkPeQcrBxFH4WPh4FGJk6lRIl2lliCbt-0pw-EDBU/edit`
-
-**Corpo Gerado para o PR:**
-```markdown
-## 📝 Descrição
-
-### 🎯 Motivação e Contexto
-A operadora não conseguia transmitir a Nota Fiscal de Serviço Eletrônica (NFS-e) quando a razão social cadastrada continha o caractere especial '&'. Por ser um caractere reservado na especificação XML 1.0 adotada pelo Sistema Nacional da NFS-e, o envio direto causava erro de validação e rejeição por XML malformado no portal nacional.
-
-### 🛠️ Mudanças Realizadas
-Implementamos o tratamento e escapamento do caractere especial na rotina de envio (`RegistraNfse.Model.Integra.TecnoSpeed.Nacional.Send.pas`), convertendo '&' para '&amp;' na geração do conteúdo XML e ajustando a validação de caracteres inválidos para aceitar a entidade devidamente tratada.
-
-### ✨ Resultado
-Após a aplicação da correção, o XML da NFS-e passa a ser gerado com o devido escapamento ('&amp;'), permitindo a transmissão com sucesso no Portal Nacional e mantendo a integridade da razão social original.
-
----
-
-## 🔗 Links Importantes
-- 📄 **[Análise](https://docs.google.com/document/d/1cJuVV9j5mQRjb_8zBb4VV-7qRlBEJ-_qTtobzOughPI/edit)**
-- 🧪 **[Evidência de testes](https://docs.google.com/document/d/1YzZkPeQcrBxFH4WPh4FGJk6lRIl2lliCbt-0pw-EDBU/edit)**
-```
-
-**Comando Executado:**
-```powershell
-gh pr create --draft --base "develop" --head "hotfix/(565.526)TRATAMENTO-DE-RAZAO-SOCIAL-AO-ENVIAR-CARACTERE-ESPECIAL" --title "hotfix/(565.526)TRATAMENTO-DE-RAZAO-SOCIAL-AO-ENVIAR-CARACTERE-ESPECIAL" --body-file "scratch/pr_body.md"
-```
-
----
-
-### Exemplo 2: PR com PRs Relacionados
-
-**Entrada do Usuário:**
-> Crie o PR da branch `feature/(800.456)novo-campo-faturamento` para a `develop`.
+> Abra o PR para a branch `hotfix/(564.823)AJUSTE-EM-DATA-LIMITE-DE-COBRANCA-AO-MIGRAR-BENEFICIARIO`.
 > Análise: `https://docs.google.com/document/d/doc-analise-123`
 > Evidências: `https://docs.google.com/document/d/doc-evidencias-456`
-> PR Relacionado: `https://github.com/solussaude/solusweb/pull/1950`
 
-**Corpo Gerado para o PR:**
-```markdown
-## 📝 Descrição
-
-### 🎯 Motivação e Contexto
-Identificamos que o sistema estava apresentando uma falha durante a validação de cartões da bandeira MasterCard.
-
-### 🛠️ Mudanças Realizadas
-Para corrigir esse comportamento, realizamos um ajuste na rotina para que ela passe a abranger todas as faixas de numeração utilizadas pela bandeira.
-
-### ✨ Resultado
-Após aplicarmos a correção, o sistema voltou a responder como esperado.
-
----
-
-## 🔗 Links Importantes
-- 📄 **[Análise](https://docs.google.com/document/d/doc-analise-123)**
-- 🧪 **[Evidência de testes](https://docs.google.com/document/d/doc-evidencias-456)**
-
----
-
-## 🔄 PRs Relacionados
-* https://github.com/solussaude/solusweb/pull/1950
-```
-
-**Comando Executado:**
+**Ação Prévia Executada:**
 ```powershell
-gh pr create --draft --base "develop" --head "feature/(800.456)novo-campo-faturamento" --title "feature/(800.456)novo-campo-faturamento" --body-file "scratch/pr_body.md"
+python "C:\Users\felipe\Downloads\listar_branches.py" --titulo "564.823"
 ```
+*Resultado:* Encontrada no repositório `banco`, status `sem PR`.
+
+**Comando de Abertura:**
+```powershell
+gh pr create --draft --base "develop" --head "hotfix/(564.823)AJUSTE-EM-DATA-LIMITE-DE-COBRANCA-AO-MIGRAR-BENEFICIARIO" --title "hotfix/(564.823)AJUSTE-EM-DATA-LIMITE-DE-COBRANCA-AO-MIGRAR-BENEFICIARIO" --body-file "scratch/pr_body.md"
+```
+
+---
+
+### Exemplo 2: Cadeia de Pacotes (Biblioteca `api_notafiscal` ➔ Consumidor `hss`)
+
+**Cenário:** O desenvolvedor alterou a `api_notafiscal`, usou `yarn link` para testar no `hss`, e agora vai abrir os PRs do chamado 566.418.
+
+**Ação Prévia:**
+1. `listar_branches.py --titulo "566.418"` encontra branches em `api_notafiscal` e `hss`.
+2. `mapear_dependencias.py` confirma que `hss` consome `api_notafiscal`.
+
+**Execução da Cadeia:**
+1. **PR 1 (Biblioteca):**
+   - Cria o PR na `api_notafiscal` como Draft (ex: `https://github.com/solussaude/api_notafiscal/pull/120`).
+2. **Preparação do Consumidor (`hss`):**
+   - Confirma que `hss/package.json` aponta para `https://github.com/solussaude/api_notafiscal#hotfix/(566.418)...`.
+   - Executa `yarn install` e `yarn build` no `hss` para garantir que compila perfeitamente sem o `yarn link` local.
+3. **PR 2 (Consumidor):**
+   - Cria o PR no `hss` incluindo a URL da `api_notafiscal` em `## 🔄 PRs Relacionados`:
+     ```markdown
+     ---
+     ## 🔄 PRs Relacionados
+     * https://github.com/solussaude/api_notafiscal/pull/120
+     ```
+
+---
+
+### Exemplo 3: Múltiplos Repositórios com Banco e Aplicação
+
+**Entrada do Usuário:**
+> Abra os PRs do chamado 565.000. Branch `hotfix/(565.000)correcao-migracao`.
+
+**Abertura Sequencial:**
+1. Cria PR em `banco` (#3958) sem build.
+2. Valida build em `hss` (`yarn build`).
+3. Cria PR em `hss` adicionando `https://github.com/solussaude/banco/pull/3958` na seção `## 🔄 PRs Relacionados`.
