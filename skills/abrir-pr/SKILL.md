@@ -1,12 +1,12 @@
 ---
 name: abrir-pr
 description: >-
-  Use esta skill quando o usuário solicitar a criação ou abertura de um Pull Request (PR) no GitHub. Ao iniciar o processo, o primeiro passo obrigatório é mudar para a branch develop, aplicar git pull origin develop e fazer o merge da develop na branch de trabalho atual para confirmar se está atualizada e sem conflitos; em caso de conflito, o agente NÃO deve tentar corrigir, mas sim interromper o fluxo e avisar o usuário para que ele corrija manualmente. Após esse passo sem conflitos, segue estritamente a sequência: identifica repositórios via listar_branches.py e mapear_dependencias.py, trata cadeia de dependências entre bibliotecas (ex: api_*) e módulos consumidores (ex: hss) sem links locais (yarn link), valida compilação via yarn build no projeto alterado (exceto banco), sintetiza motivação, mudanças e resultados com links de Análise e Evidência de Testes, e abre o PR sempre como Draft via GitHub CLI (gh pr create --draft) com o nome exato da branch de origem como título.
+  Use esta skill quando o usuário solicitar a criação ou abertura de um Pull Request (PR) no GitHub. Ao iniciar o processo, o primeiro passo obrigatório é mudar para a branch develop, aplicar git pull origin develop e fazer o merge da develop na branch de trabalho atual para confirmar se está atualizada e sem conflitos; em caso de conflito, o agente NÃO deve tentar corrigir, mas sim interromper o fluxo e avisar o usuário para que ele corrija manualmente. Após esse passo sem conflitos, segue estritamente a sequência: identifica repositórios via listar_branches.py e mapear_dependencias.py, trata cadeia de dependências entre bibliotecas (ex: api_*) e módulos consumidores (ex: hss) sem links locais (yarn link), valida compilação via yarn build no projeto alterado (exceto banco), sintetiza contexto geral do chamado, motivação, mudanças e resultados com links de Análise e Evidência de Testes, e abre o PR sempre como Draft via GitHub CLI (gh pr create --draft) com o nome exato da branch de origem como título.
 ---
 
 # Abertura de Pull Requests (PRs)
 
-Skill especializada em preparar, formatar e abrir Pull Requests (PRs) no GitHub com alto padrão de clareza e rastreabilidade. Ao receber a solicitação de abertura de PR, inicia obrigatoriamente pela sincronização da branch de trabalho com a `develop` atualizada (`git pull origin develop` e `git merge develop`), garantindo que não existam conflitos de merge antes de avançar. Em caso de conflito, interrompe imediatamente e aciona o usuário. Sem conflitos, realiza a busca automatizada entre os repositórios locais para descobrir onde as alterações residem e onde o PR deve ser criado, mapeando a cadeia de dependências entre projetos e gerenciando adequadamente o ciclo de consumo de pacotes (`yarn link` x `package.json`). Utiliza os documentos de **Análise** e **Evidência de Testes** fornecidos pelo usuário para preencher com precisão técnica a motivação, alterações realizadas e resultados esperados, utilizando o **nome exato da branch de origem como título**, formatação direta em parágrafos com emojis nos cabeçalhos, e abrindo o PR **sempre como Draft**.
+Skill especializada em preparar, formatar e abrir Pull Requests (PRs) no GitHub com alto padrão de clareza e rastreabilidade. Ao receber a solicitação de abertura de PR, inicia obrigatoriamente pela sincronização da branch de trabalho com a `develop` atualizada (`git pull origin develop` e `git merge develop`), garantindo que não existam conflitos de merge antes de avançar. Em caso de conflito, interrompe imediatamente e aciona o usuário. Sem conflitos, realiza a busca automatizada entre os repositórios locais para descobrir onde as alterações residem e onde o PR deve ser criado, mapeando a cadeia de dependências entre projetos e gerenciando adequadamente o ciclo de consumo de pacotes (`yarn link` x `package.json`). Utiliza os documentos de **Análise** e **Evidência de Testes** fornecidos pelo usuário para preencher com precisão técnica o contexto geral do chamado (idêntico e repetido em todos os PRs do chamado), a motivação específica do projeto, alterações realizadas e resultados esperados, utilizando o **nome exato da branch de origem como título**, formatação direta em parágrafos com emojis nos cabeçalhos, e abrindo o PR **sempre como Draft**.
 
 ---
 
@@ -34,7 +34,10 @@ Skill especializada em preparar, formatar e abrir Pull Requests (PRs) no GitHub 
 > - **VALIDAÇÃO DE BUILD PRÉVIA (`yarn build`):** Sempre antes de efetuar a abertura do Pull Request, execute `yarn build` no diretório raiz do projeto que foi alterado para garantir que a compilação esteja 100% íntegra. **EXCEÇÃO:** Não execute o build quando as alterações forem exclusivamente no repositório de banco de dados (`banco`).
 > - **TÍTULO DO PR DEVE SER O NOME DA BRANCH:** O título do Pull Request DEVE ser **SEMPRE o nome exato da branch de origem (head)** (ex: `hotfix/(565.526)TRATAMENTO-DE-RAZAO-SOCIAL-AO-ENVIAR-CARACTERE-ESPECIAL` ou `feature/(123.456)descricao-da-feature`). NUNCA altere, resuma ou formate o título com prefixos diferentes do nome da branch.
 > - **SEMPRE ABRIR COMO DRAFT:** Todo Pull Request DEVE ser aberto obrigatoriamente no modo **Draft** (utilizando a flag `--draft` do `gh pr create`).
-> - **ESTRUTURA DE TEXTO DIRETO:** As seções de `Motivação e Contexto`, `Mudanças Realizadas` e `Resultado` devem ser escritas diretamente em texto/parágrafos claros (sem formatação de blockquotes `>` ou itálico desnecessário).
+> - **ESTRUTURA DE TEXTO DIRETO E CONTEXTO GERAL UNIFICADO:** As seções de `Contexto Geral do Chamado`, `Motivação e Contexto`, `Mudanças Realizadas` e `Resultado` devem ser escritas diretamente em texto/parágrafos claros (sem formatação de blockquotes `>` ou itálico desnecessário).
+>   - O bloco `### 📌 Contexto Geral do Chamado` fica posicionado logo no início de `## 📝 Descrição`, antes de `### 🎯 Motivação e Contexto`.
+>   - Esse texto é elaborado a partir dos documentos de **Análise** e **Evidência de Testes** e deve explicar o motivo principal pelo qual as alterações estão sendo feitas.
+>   - **REGRA DE REPETIÇÃO DO CONTEXTO GERAL:** Este bloco **deve se repetir exatamente igual em todos os PRs** vinculados ao chamado (seja banco, biblioteca ou consumidor), para que qualquer pessoa que visualize qualquer um dos PRs tenha o entendimento geral e unificado do chamado.
 > - **OBRIGATORIEDADE DOS LINKS DE CONTEXTO:** Os links para os documentos de **Análise** e **Evidência de Testes** fornecidos pelo usuário DEVEM ser anexados nos campos correspondentes da seção `## 🔗 Links Importantes` com os marcadores de ícone (`- 📄 **[Análise](URL)**` e `- 🧪 **[Evidência de testes](URL)**`). Se o usuário não fornecer algum dos links, solicite-os antes de criar o PR.
 > - **SEÇÃO DE PRS RELACIONADOS CONDICIONAL:**
 >   - Se houver PRs relacionados identificados (ex: alterações conjuntas em biblioteca e consumidor, `banco` e `hss`, ou links informados), liste-os na seção `## 🔄 PRs Relacionados`.
@@ -73,6 +76,9 @@ O título do Pull Request é **obrigatoriamente o nome exato da branch de origem
 
 ```markdown
 ## 📝 Descrição
+
+### 📌 Contexto Geral do Chamado
+<Visão geral do chamado e do motivo principal da alteração, sintetizada com base nos documentos de Análise e Evidência de Testes. Este bloco deve ser idêntico e se repetir em todos os PRs do chamado>
 
 ### 🎯 Motivação e Contexto
 <Contexto do problema ou necessidade de negócio extraído do documento de Análise>
@@ -211,7 +217,8 @@ Caso uma biblioteca interna tenha sido alterada (ex: `api_notafiscal`) e esteja 
    git diff <base>..<head>
    ```
 3. Sintetize as informações para o template em texto direto:
-   - **🎯 Motivação e Contexto:** Explicação concisa da falha ou necessidade reportada.
+   - **📌 Contexto Geral do Chamado:** Visão geral do chamado e do motivo principal da alteração, sintetizada com base nos documentos de Análise e Evidência de Testes. **Atenção:** Este bloco deve ser idêntico e se repetir em todos os PRs abertos para o mesmo chamado.
+   - **🎯 Motivação e Contexto:** Explicação concisa da falha ou necessidade reportada no escopo específico do repositório/projeto atual.
    - **🛠️ Mudanças Realizadas:** Explicação técnica das rotinas, procedures, classes/units e regras modificadas.
    - **✨ Resultado:** Confirmação do comportamento pós-correção/implementação validado nos testes.
 
