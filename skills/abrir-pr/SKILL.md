@@ -1,25 +1,35 @@
 ---
 name: abrir-pr
-description: Use esta skill quando o usuário solicitar a criação ou abertura de um Pull Request (PR) no GitHub. Ao receber o nome da branch ou número de chamado, utiliza os scripts em C:\Users\felipe\Downloads\listar_branches.py e C:\Users\felipe\Downloads\mapear_dependencias.py para identificar em quais repositórios locais a branch existe e onde o PR deve ser aberto, mapeando vínculos de dependência. Trata a cadeia de dependências entre bibliotecas (ex: api_*) e módulos consumidores (ex: hss), validando links locais (yarn link), apontamentos no package.json e ordem de abertura. Valida a compilação via yarn build no projeto alterado (exceto banco), sintetiza motivação, mudanças e resultados no template padrão com links de Análise e Evidência de Testes, define o título do PR identicamente ao nome da branch e abre o PR sempre como Draft via GitHub CLI (gh pr create --draft).
+description: >-
+  Use esta skill quando o usuário solicitar a criação ou abertura de um Pull Request (PR) no GitHub. Ao iniciar o processo, o primeiro passo obrigatório é mudar para a branch develop, aplicar git pull origin develop e fazer o merge da develop na branch de trabalho atual para confirmar se está atualizada e sem conflitos; em caso de conflito, o agente NÃO deve tentar corrigir, mas sim interromper o fluxo e avisar o usuário para que ele corrija manualmente. Após esse passo sem conflitos, segue estritamente a sequência: identifica repositórios via listar_branches.py e mapear_dependencias.py, trata cadeia de dependências entre bibliotecas (ex: api_*) e módulos consumidores (ex: hss) sem links locais (yarn link), valida compilação via yarn build no projeto alterado (exceto banco), sintetiza motivação, mudanças e resultados com links de Análise e Evidência de Testes, e abre o PR sempre como Draft via GitHub CLI (gh pr create --draft) com o nome exato da branch de origem como título.
 ---
 
 # Abertura de Pull Requests (PRs)
 
-Skill especializada em preparar, formatar e abrir Pull Requests (PRs) no GitHub com alto padrão de clareza e rastreabilidade. Ao receber o nome da branch ou número do chamado, realiza a busca automatizada entre os repositórios locais para descobrir onde as alterações residem e onde o PR deve ser criado, mapeando a cadeia de dependências entre projetos e gerenciando adequadamente o ciclo de consumo de pacotes (`yarn link` x `package.json`). Utiliza os documentos de **Análise** e **Evidência de Testes** fornecidos pelo usuário para preencher com precisão técnica a motivação, alterações realizadas e resultados esperados, utilizando o **nome exato da branch de origem como título**, formatação direta em parágrafos com emojis nos cabeçalhos, e abrindo o PR **sempre como Draft**.
+Skill especializada em preparar, formatar e abrir Pull Requests (PRs) no GitHub com alto padrão de clareza e rastreabilidade. Ao receber a solicitação de abertura de PR, inicia obrigatoriamente pela sincronização da branch de trabalho com a `develop` atualizada (`git pull origin develop` e `git merge develop`), garantindo que não existam conflitos de merge antes de avançar. Em caso de conflito, interrompe imediatamente e aciona o usuário. Sem conflitos, realiza a busca automatizada entre os repositórios locais para descobrir onde as alterações residem e onde o PR deve ser criado, mapeando a cadeia de dependências entre projetos e gerenciando adequadamente o ciclo de consumo de pacotes (`yarn link` x `package.json`). Utiliza os documentos de **Análise** e **Evidência de Testes** fornecidos pelo usuário para preencher com precisão técnica a motivação, alterações realizadas e resultados esperados, utilizando o **nome exato da branch de origem como título**, formatação direta em parágrafos com emojis nos cabeçalhos, e abrindo o PR **sempre como Draft**.
 
 ---
 
 ## Regras Críticas e Restrições (Hard Constraints)
 
 > [!IMPORTANT]
+> - **SINCRONIZAÇÃO OBRIGATÓRIA COM DEVELOP E CHECAGEM DE CONFLITOS (PASSO ZERO/INICIAL):**
+>   - Antes de qualquer outra ação ou análise, no(s) repositório(s) da alteração, o agente DEVE obrigatoriamente:
+>     1. Identificar e registrar a branch de trabalho atual (`<current_branch>`).
+>     2. Alternar para a branch `develop`: `git checkout develop`.
+>     3. Atualizar a `develop` com o remoto: `git pull origin develop`.
+>     4. Retornar para a branch de trabalho: `git checkout <current_branch>`.
+>     5. Executar o merge da `develop` na branch de trabalho: `git merge develop`.
+>   - **REGRA INEGOCIÁVEL DE CONFLITO:** Em caso de conflito de merge (`CONFLICT`), **o agente NUNCA deve tentar resolver os conflitos**. O agente DEVE interromper o fluxo imediatamente, manter o repositório em estado seguro e avisar o usuário de forma clara, listando exatamente os arquivos conflitantes para que o próprio usuário resolva os conflitos manualmente. Somente após a confirmação de que o merge foi finalizado sem conflitos o agente pode prosseguir com os passos seguintes.
 > - **BUSCA E MAPEAMENTO AUTOMÁTICO DE REPOSITÓRIOS:** Ao receber o nome de uma branch ou número de chamado, SEMPRE execute previamente o script `C:\Users\felipe\Downloads\listar_branches.py` (ou o fallback bundled `C:\Users\felipe\.gemini\config\skills\abrir-pr\scripts\listar_branches.py`) informando o trecho com `--titulo "<trecho_ou_numero>"`. Isso identifica com precisão em quais repositórios locais/remotos a branch existe e se já possui PR associado. Se múltiplos repositórios forem identificados, utilize `C:\Users\felipe\Downloads\mapear_dependencias.py` para inspecionar dependências e definir a ordem dos PRs.
 > - **CADEIA DE DEPENDÊNCIAS DE PACOTES (LIB ➔ CONSUMIDOR / `yarn link`):**
 >   - Durante o desenvolvimento local, é comum utilizar `yarn link` para conectar bibliotecas (ex: `api_notafiscal`, `lib_*`, `comum`, `nfse`) aos módulos consumidores (ex: `hss`). Porém, **o CI do GitHub Actions não possui acesso a symlinks locais**.
 >   - Se o chamado exigir PR no módulo consumidor (ex: `hss`):
 >     1. O `package.json` do consumidor DEVE apontar formalmente para a branch remota da biblioteca (ex: `"api_notafiscal": "https://github.com/solussaude/api_notafiscal#hotfix/(564.xxx)..."`).
 >     2. Execute `yarn install` no consumidor para atualizar o lockfile.
->     3. Execute `yarn build` no consumidor garantindo que a compilação passe com a dependência remota e sem depender de `yarn link`.
->     4. Abra SEMPRE primeiro o PR da biblioteca (gerando sua URL) e em seguida o PR do consumidor, incluindo o PR da biblioteca na seção `## 🔄 PRs Relacionados`.
+>     3. Se for **somente atualização de dependências**, padronize a mensagem de commit obrigatoriamente como: `:package: chore: atualizando dependencias`.
+>     4. Execute `yarn build` no consumidor garantindo que a compilação passe com a dependência remota e sem depender de `yarn link`.
+>     5. Abra SEMPRE primeiro o PR da biblioteca (gerando sua URL) e em seguida o PR do consumidor, incluindo o PR da biblioteca na seção `## 🔄 PRs Relacionados`.
 >   - Se a alteração for **apenas na biblioteca** e o consumidor foi usado apenas para testar via `yarn link`: abra o PR da biblioteca e alerte o usuário sobre a necessidade posterior de gerar release/versão para consumo no módulo.
 > - **VALIDAÇÃO DE BUILD PRÉVIA (`yarn build`):** Sempre antes de efetuar a abertura do Pull Request, execute `yarn build` no diretório raiz do projeto que foi alterado para garantir que a compilação esteja 100% íntegra. **EXCEÇÃO:** Não execute o build quando as alterações forem exclusivamente no repositório de banco de dados (`banco`).
 > - **TÍTULO DO PR DEVE SER O NOME DA BRANCH:** O título do Pull Request DEVE ser **SEMPRE o nome exato da branch de origem (head)** (ex: `hotfix/(565.526)TRATAMENTO-DE-RAZAO-SOCIAL-AO-ENVIAR-CARACTERE-ESPECIAL` ou `feature/(123.456)descricao-da-feature`). NUNCA altere, resuma ou formate o título com prefixos diferentes do nome da branch.
@@ -41,7 +51,8 @@ Ao montar o commit ou analisar o histórico da branch:
 |:---:|:---|:---|
 | 🐛 | `:bug: fix:` | Correção de bug / problema |
 | ✨ | `:sparkles: feat:` | Nova funcionalidade ou recurso |
-| 📦 | `:package: build:` / `chore:` | Dependências, pacotes ou build |
+| 📦 | `:package: chore: atualizando dependencias` | Padrão obrigatório quando o commit for somente atualização de dependências (`package.json`/`yarn.lock`) |
+| 📦 | `:package: build:` / `chore:` | Demais ajustes de dependências, pacotes ou build |
 | 💄 | `:lipstick: style:` | Ajustes puramente visuais, CSS ou UI |
 | 🎨 | `:art: format:` / `style:` | Melhoria na estrutura, organização ou formatação do código |
 | ♻️ | `:recycle: refactor:` | Refatoração de código sem alteração de comportamento |
@@ -91,7 +102,45 @@ O título do Pull Request é **obrigatoriamente o nome exato da branch de origem
 
 ## Procedimento Passo a Passo
 
-### Passo 1: Busca e Identificação de Repositórios e Branches
+### Passo 1: Sincronização Obrigatória com a `develop` e Checagem de Conflitos
+
+Ao receber a solicitação de abertura de PR, o **primeiro passo obrigatório** a ser executado em cada repositório afetado pelas alterações é certificar-se de que a branch de trabalho está em sincronia com a `develop` mais recente e sem nenhum conflito de merge:
+
+1. **Identificação da Branch de Trabalho Atual:**
+   Verifique qual é a branch de trabalho atual no repositório:
+   ```bash
+   git branch --show-current
+   ```
+   *(Guarde esse nome como `<current_branch>`)*.
+
+2. **Troca e Atualização da `develop`:**
+   Alterne para a branch `develop` e puxe as alterações mais recentes do repositório remoto:
+   ```bash
+   git checkout develop
+   git pull origin develop
+   ```
+
+3. **Retorno e Merge na Branch de Trabalho:**
+   Retorne para a branch de trabalho e aplique o merge da `develop`:
+   ```bash
+   git checkout <current_branch>
+   git merge develop
+   ```
+
+4. **Tratamento Crítico de Conflitos (Interrupção Obrigatória):**
+   - **Caso ocorra conflito de merge (`CONFLICT`):**
+     - ⚠️ **O AGENTE NÃO DEVE TENTAR CORRIGIR O CONFLITO.** É expressamente proibido ao agente alterar arquivos conflitantes, tentar resolver marcadores `<<<<<<<` / `>>>>>>>`, fazer `git add` ou forçar o merge.
+     - **Ação:** Interrompa imediatamente o fluxo da skill e alerte o usuário de forma clara e visível, listando exatamente quais arquivos apresentaram conflito de merge com a `develop`, para que o próprio usuário realize a resolução manual.
+   - **Caso o merge ocorra sem conflitos (ou já esteja atualizado):**
+     - Se um commit de merge foi gerado localmente, envie a atualização para o remoto:
+       ```bash
+       git push origin <current_branch>
+       ```
+     - Prossiga estritamente para o **Passo 2** em diante.
+
+---
+
+### Passo 2: Busca e Identificação de Repositórios e Branches
 
 Ao receber o nome da branch ou o número do chamado:
 
@@ -120,7 +169,7 @@ Ao receber o nome da branch ou o número do chamado:
 
 ---
 
-### Passo 2: Tratamento de Cadeia de Dependências (`yarn link` x `package.json`)
+### Passo 3: Tratamento de Cadeia de Dependências (`yarn link` x `package.json`)
 
 Caso uma biblioteca interna tenha sido alterada (ex: `api_notafiscal`) e esteja sendo consumida por um módulo (ex: `hss`):
 
@@ -133,6 +182,10 @@ Caso uma biblioteca interna tenha sido alterada (ex: `api_notafiscal`) e esteja 
        "api_notafiscal": "https://github.com/solussaude/api_notafiscal#<nome-da-branch>"
        ```
      - Execute `yarn install` no consumidor para atualizar o lockfile.
+     - **Padrão de Commit para Dependências:** Se a alteração no repositório for estritamente a atualização de pacotes (`package.json` / `yarn.lock`), faça o commit com a mensagem padronizada:
+       ```bash
+       git commit -m ":package: chore: atualizando dependencias"
+       ```
 3. **Ordem de Abertura:**
    - **1º:** Abra o PR da Biblioteca (ex: `api_notafiscal`).
    - **2º:** Obtenha a URL do PR gerado para a Biblioteca.
@@ -140,7 +193,7 @@ Caso uma biblioteca interna tenha sido alterada (ex: `api_notafiscal`) e esteja 
 
 ---
 
-### Passo 3: Coleta de Dados e Identificação de Branches
+### Passo 4: Coleta de Dados e Identificação de Branches
 1. Em cada repositório alvo:
    - **Branch de Origem (Head):** Nome exato da branch de origem (ex: `hotfix/(564.823)AJUSTE-EM-DATA-LIMITE-DE-COBRANCA-AO-MIGRAR-BENEFICIARIO`). **O nome desta branch será o título do PR.**
    - **Branch de Destino (Base):** Branch alvo do merge (`develop`, a menos que o projeto utilize outra base explícita).
@@ -151,7 +204,7 @@ Caso uma biblioteca interna tenha sido alterada (ex: `api_notafiscal`) e esteja 
 
 ---
 
-### Passo 4: Leitura e Extração de Contexto
+### Passo 5: Leitura e Extração de Contexto
 1. Acesse e leia o conteúdo dos links fornecidos (usando ferramentas como `read_url_content` com `/export?format=txt` se for Google Docs).
 2. Inspecione o diff completo dos arquivos alterados no repositório:
    ```bash
@@ -164,7 +217,7 @@ Caso uma biblioteca interna tenha sido alterada (ex: `api_notafiscal`) e esteja 
 
 ---
 
-### Passo 5: Validação de Build do Projeto (`yarn build`)
+### Passo 6: Validação de Build do Projeto (`yarn build`)
 1. Identifique o tipo de repositório alterado:
    - **Repositório de Banco de Dados (`banco`):** NÃO execute o build (avance diretamente para o passo seguinte).
    - **Demais Projetos (Delphi / Front-end / etc.):** Execute obrigatoriamente o build no diretório raiz do projeto afetado antes de prosseguir com a abertura do PR:
@@ -177,7 +230,7 @@ Caso uma biblioteca interna tenha sido alterada (ex: `api_notafiscal`) e esteja 
 
 ---
 
-### Passo 6: Validação do Ambiente Git
+### Passo 7: Validação do Ambiente Git
 Antes de disparar a criação do PR:
 1. Navegue para o diretório do repositório correspondente e verifique se a branch local está sincronizada com a remota:
    ```bash
@@ -191,7 +244,7 @@ Antes de disparar a criação do PR:
 
 ---
 
-### Passo 7: Criação do Pull Request como Draft
+### Passo 8: Criação do Pull Request como Draft
 1. Salve o corpo do PR em um arquivo temporário no diretório de scratch (`<artifactDir>/scratch/pr_body.md`).
 2. Execute o comando `gh pr create` passando como título **o nome exato da branch de origem**, corpo via `--body-file`, base, head e `--draft`:
    ```powershell
@@ -201,7 +254,7 @@ Antes de disparar a criação do PR:
 
 ---
 
-### Passo 8: Confirmação e Resposta ao Usuário
+### Passo 9: Confirmação e Resposta ao Usuário
 1. Apresente ao usuário:
    - O link do Pull Request criado no GitHub.
    - A prévia do corpo formatado com o template.

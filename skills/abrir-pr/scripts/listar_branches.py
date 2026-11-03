@@ -172,6 +172,7 @@ def main() -> None:
     parser.add_argument("--titulo", help="Trecho do titulo/nome da branch a ser buscado")
     parser.add_argument("--pasta", default=PASTA_PADRAO, help=f"Pasta com os repositorios clonados (padrao: {PASTA_PADRAO})")
     parser.add_argument("--owner", default=OWNER_PADRAO, help=f"Owner/organizacao do GitHub (padrao: {OWNER_PADRAO})")
+    parser.add_argument("--sincronizar-deps", action="store_true", help="Atualiza package.json dos consumidores apontando para a branch remota, roda yarn, commita (:package: chore: atualizando dependencias) e realiza push")
     args = parser.parse_args()
 
     trecho = args.titulo
@@ -216,6 +217,20 @@ def main() -> None:
     else:
         for v in vinculos:
             print(f"- {v['de']} depende de {v['para']} @ {v['tag']} ({v['secao']})")
+
+    if args.sincronizar_deps and vinculos:
+        print("\n=== Sincronizando dependencias nos consumidores ===")
+        try:
+            import sincronizar_dependencias
+            sincronizar_dependencias.sincronizar_dependencias(
+                pasta_base=pasta_base,
+                trecho=trecho,
+                owner=args.owner,
+                dry_run=False,
+                auto_push=True
+            )
+        except Exception as err:
+            print(f"[aviso] Falha ao sincronizar dependencias: {err}")
 
 
 if __name__ == "__main__":
