@@ -44,6 +44,12 @@ Esta skill opera sob o modelo de **Carregamento Progressivo (*Progressive Disclo
 > - O card no Obsidian Projects deve manter exatamente o template limpo e nativo do usuário (Contexto, Análise Técnica, Commit & Deploy, Evidências & Testes). 
 > - **Obrigatório:** O card deve conter o link direto para o documento de análise (Google Docs ou artefato `implementation_plan.md`) tanto no frontmatter (`link_analise`) quanto na seção `Contexto / Descrição do Chamado`.
 > - **Nunca sobrescreva anotações manuais ou prints adicionados pelo usuário.**
+>
+> **7. IDENTIFICAÇÃO DO NÚMERO DO CHAMADO NA CONVERSA E ARTEFATOS:**
+> - O número do chamado é a chave primária de identificação da conversa e dos artefatos.
+> - **Na Primeira Resposta:** Sempre inicie a resposta destacando o identificador: `# Chamado [número] - [Título Resumido]`.
+> - **Plano de Implementação:** O artefato `implementation_plan.md` deve registrar explicitamente o número do chamado no título.
+> - **Lembrete Proativo:** Se a 1ª mensagem do usuário não tiver o número do chamado (o que faz o histórico do Antigravity ficar com título genérico), extraia o número do laudo/documento anexado e inclua uma dica no topo: `> [!TIP] Para organizar seu histórico lateral, você pode renomear esta conversa para **Chamado [número] - [Assunto]**.`.
 
 ---
 

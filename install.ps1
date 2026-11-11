@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # Script de Instalação Automática das Skills Solus Saúde no Antigravity
 # ==============================================================================
 
@@ -41,6 +41,15 @@ if (!(Test-Path $targetNotionConfig)) {
         Copy-Item -Path $exampleConfig -Destination $targetNotionConfig
         Write-Host " [INFO] Arquivo de configuracao do Notion criado em: $targetNotionConfig" -ForegroundColor Yellow
         Write-Host "        Preencha seu token e database_id se desejar utilizar a sincronizacao." -ForegroundColor Yellow
+    }
+}
+
+# 4. Diretrizes Globais e Memoria (GEMINI.md e AGENTS.md)
+@("GEMINI.md", "AGENTS.md") | ForEach-Object {
+    $src = Join-Path $PSScriptRoot $_
+    if (Test-Path $src) {
+        Copy-Item -Path $src -Destination $geminiConfig -Force
+        Write-Host " [OK] Diretriz global instalada: $_" -ForegroundColor Green
     }
 }
 

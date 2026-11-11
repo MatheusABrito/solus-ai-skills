@@ -24,6 +24,9 @@ Toda execução desta skill deve seguir estritamente o ciclo de vida de **Artifa
 3. **Apresentação no Chat:**
    - Não despeje o conteúdo completo da análise no chat.
    - Apresente no chat apenas o **Resumo Executivo** (status da análise: Aprovada, Aprovada com Ressalvas ou Bloqueada), os **Bloqueios / Perguntas Críticas** que exigem ação do usuário/analista, e o link clicável absoluto `[Visualizar Análise Completa (Artifact)](file:///...)`.
+4. **Identificação do Número do Chamado:**
+   - Destaque obrigatoriamente o número do chamado no título da primeira resposta (`# Chamado [número] - [Resumo]`) e no cabeçalho do artefato gerado.
+   - Caso a mensagem inicial do usuário não contenha o número do chamado (gerando título genérico no histórico da IDE), extraia o número do documento/laudo e inclua um lembrete no início da resposta sugerindo a renomeação da conversa no menu lateral.
 
 ---
 
