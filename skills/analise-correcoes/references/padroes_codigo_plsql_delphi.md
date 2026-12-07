@@ -78,6 +78,8 @@ END valida_beneficiario_ativo;
 
 ## 2. Padrão Delphi (HSS)
 
+- **Espelhar o Fonte (todas as linguagens):** antes de propor código, leia o método e os vizinhos e copie o estilo do arquivo: declaração de variáveis (bloco `var`, ordem, prefixos como `L`/`v_`/`p_`), nomes de variáveis, métodos e funções, formato da lógica (`begin/end`, `if/else`, `case`), indentação, espaçamento, caixa e idioma. Não introduza padrão novo, mesmo que mais moderno.
+- **Menor Alteração Cabível:** a correção deve ser a mais adequada à causa comprovada e a menor possível: ajuste a condição, lista ou linha existente em vez de criar método, parâmetro ou camada. Não refatore nem mexa em código fora do ponto da falha.
 - **Diff Mínimo e Cirúrgico:** Não reformatar o código legado existente. Mantenha os espaçamentos e estilos do arquivo original para evitar conflitos de merge e poluição de histórico no Git.
 - **Encoding e Quebra de Linha:** Arquivos `.pas`, `.dfm` e `.dpr` devem manter **UTF-8 com BOM** e quebras de linha **CRLF**.
 - **Gerenciamento de Memória:** Todo objeto criado (`TFDQuery`, `TStringList`, `TFDStoredProc`) deve ser protegido por `try..finally` e liberado com `Free` ou `FreeAndNil`.

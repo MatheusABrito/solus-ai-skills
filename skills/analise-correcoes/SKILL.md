@@ -51,6 +51,12 @@ Esta skill opera sob o modelo de **Carregamento Progressivo (*Progressive Disclo
 > - **Plano de Implementação:** O artefato `implementation_plan.md` deve registrar explicitamente o número do chamado no título.
 > - **Lembrete Proativo:** Se a 1ª mensagem do usuário não tiver o número do chamado (o que faz o histórico do Antigravity ficar com título genérico), extraia o número do laudo/documento anexado e inclua uma dica no topo: `> [!TIP] Para organizar seu histórico lateral, você pode renomear esta conversa para **Chamado [número] - [Assunto]**.`.
 
+> **8. ALTERAÇÃO SUGERIDA: PADRÃO DO FONTE E MENOR MUDANÇA POSSÍVEL:**
+> - **Padrão do fonte é obrigatório:** o código sugerido deve ser indistinguível do código vizinho. Replique a declaração de variáveis (bloco `var`, ordem, tipos), os nomes de variáveis, métodos e funções (prefixos, caixa, idioma), o formato da lógica (`begin/end`, `if/else`, `case`), a indentação, o espaçamento, a quebra de linha e o tratamento de erro. Leia o trecho ao redor antes de escrever e copie o estilo, mesmo que exista um jeito mais moderno.
+> - **Menor alteração cabível:** proponha a correção mais adequada à causa comprovada, com o menor impacto possível. Prefira ajustar uma condição, uma lista ou uma linha existente a criar método, parâmetro, camada ou refatoração. Não renomeie, reformate nem "melhore" código fora do ponto da falha.
+> - Se a menor alteração não resolver sozinha, declare isso e explique o motivo antes de ampliar o escopo.
+> - Detalhes em [padroes_codigo_plsql_delphi.md](references/padroes_codigo_plsql_delphi.md).
+
 ---
 
 ## Procedimento de Execução
@@ -75,6 +81,7 @@ Esta skill opera sob o modelo de **Carregamento Progressivo (*Progressive Disclo
 1. Desenhe a proposta cirúrgica no padrão da tecnologia afetada:
    - PL/SQL: Packages, procedures, tipos `%TYPE`, cursores adequados.
    - Delphi: Preservar formatação legada, encodings UTF-8 com BOM + CRLF, liberação `try..finally`.
+   - **Antes de escrever o código:** leia o método e o código vizinho no fonte e replique estritamente declaração e nome de variáveis, nome de funções, formato da lógica e indentação. Escolha a alteração mais cabível e a menor possível (regra 8).
 2. Apresente no formato híbrido: Identificação do Método + Git Diff explicativo + Bloco de Código completo pronto para copiar.
 3. Submeta a proposta à **Pergunta de Crítica Reversa**:
    *"Em qual cenário realista essa alteração NÃO resolve o chamado ou PREJUDICA um comportamento existente?"*
@@ -211,6 +218,8 @@ graph TD
 ## Critérios de Qualidade e Aceite
 
 - [ ] Modo estritamente somente leitura no código preservado (nenhum arquivo de código foi alterado).
+- [ ] O código sugerido segue estritamente o padrão do fonte (declaração e nome de variáveis, nome de funções, formato da lógica, indentação).
+- [ ] A alteração sugerida é a mais cabível para a causa comprovada e a menor possível, sem refatoração nem código fora do ponto da falha.
 - [ ] Artefato gerado via `write_to_file` com `UserFacing: true, RequestFeedback: true`.
 - [ ] A entrega está estritamente dividida nas **3 Camadas** (Decisão Rápida, Implementação/Validação, Aprendizado).
 - [ ] Card no Obsidian sincronizado na pasta `Chamados/` com status `Atuação` e formato nativo enxuto.
